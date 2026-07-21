@@ -1,0 +1,104 @@
+package template
+
+import "github.com/whalelogic/pg-user-service/models"
+
+templ Users(users []models.User) {
+	@Layout("Users", usersContent(users))
+}
+
+templ usersContent(users []models.User) {
+	<section class="rounded-lg border border-line bg-panel p-6">
+		<h2 class="mb-4 text-sm font-semibold text-slate-100">Create user</h2>
+		<form method="post" action="/users" class="flex flex-wrap items-end gap-4">
+			<div class="flex flex-col gap-1.5">
+				<label for="username" class="text-xs text-slate-400">Username</label>
+				<input
+					id="username"
+					name="username"
+					required
+					class="min-w-[180px] rounded-md border border-line bg-canvas px-3 py-2 text-sm text-slate-100 outline-none focus:border-accent"
+				/>
+			</div>
+			<div class="flex flex-col gap-1.5">
+				<label for="email" class="text-xs text-slate-400">Email</label>
+				<input
+					id="email"
+					name="email"
+					type="email"
+					required
+					class="min-w-[180px] rounded-md border border-line bg-canvas px-3 py-2 text-sm text-slate-100 outline-none focus:border-accent"
+				/>
+			</div>
+			<div class="flex flex-col gap-1.5">
+				<label for="password" class="text-xs text-slate-400">Password</label>
+				<input
+					id="password"
+					name="password"
+					type="password"
+					autocomplete="new-password"
+					required
+					class="min-w-[180px] rounded-md border border-line bg-canvas px-3 py-2 text-sm text-slate-100 outline-none focus:border-accent"
+				/>
+			</div>
+			<button
+				type="submit"
+				class="h-fit rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:brightness-110"
+			>
+				Create user
+			</button>
+		</form>
+	</section>
+	<section class="rounded-lg border border-line bg-panel p-6">
+		<h2 class="mb-4 text-sm font-semibold text-slate-100">Users</h2>
+		if len(users) == 0 {
+			<p class="py-6 text-center text-sm text-slate-500">No users found.</p>
+		} else {
+			<table class="w-full border-collapse text-sm">
+				<thead>
+					<tr>
+						<th class="border-b border-line px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+							Username
+						</th>
+						<th class="border-b border-line px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+							Email
+						</th>
+						<th class="border-b border-line px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+							Last login IP
+						</th>
+						<th class="border-b border-line px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+							Active
+						</th>
+						<th class="border-b border-line px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+							Created
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, user := range users {
+						<tr class="hover:bg-white/[0.02]">
+							<td class="border-b border-line px-3 py-3 text-slate-100">{ user.Username }</td>
+							<td class="border-b border-line px-3 py-3 text-slate-100">{ user.Email }</td>
+							<td class="border-b border-line px-3 py-3 font-mono text-xs text-slate-400">
+								{ user.LastLoginIP }
+							</td>
+							<td class="border-b border-line px-3 py-3">
+								if user.IsActive {
+									<span class="inline-flex items-center rounded-full bg-mint/10 px-2.5 py-1 text-[11px] font-semibold text-mint">
+										Active
+									</span>
+								} else {
+									<span class="inline-flex items-center rounded-full bg-coral/10 px-2.5 py-1 text-[11px] font-semibold text-coral">
+										Inactive
+									</span>
+								}
+							</td>
+							<td class="border-b border-line px-3 py-3 font-mono text-xs text-slate-400">
+								{ user.CreatedAt.Format("2006-01-02 15:04 UTC") }
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		}
+	</section>
+}

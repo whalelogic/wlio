@@ -1,0 +1,21 @@
+package template
+
+templ Layout(title string, content templ.Component) {
+	@Base(title) {
+		<div class="mx-auto min-h-screen max-w-6xl px-6 py-8">
+			<header class="mb-8 flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-center sm:justify-between">
+				<div>
+					<a href="/" class="text-lg font-semibold tracking-tight text-slate-100">pg-user-service</a>
+					<p class="mt-1 text-sm text-slate-400">Reusable PostgreSQL helpers for Go projects.</p>
+				</div>
+				<nav aria-label="Primary navigation" class="flex gap-2 text-sm">
+					<a href="/" class="rounded-md px-3 py-2 text-slate-300 hover:bg-white/5 hover:text-white">Home</a>
+					<a href="/users" class="rounded-md px-3 py-2 text-slate-300 hover:bg-white/5 hover:text-white">Users</a>
+				</nav>
+			</header>
+			<main class="space-y-6">
+				@content
+			</main>
+		</div>
+	}
+}

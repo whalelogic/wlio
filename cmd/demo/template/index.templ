@@ -1,0 +1,13 @@
+package template
+
+templ Index() {
+	@Layout("Home", indexContent())
+}
+
+templ indexContent() {
+	<section>
+		<h2>Database service</h2>
+		<p>Connection pools, migrations, user accounts, and secure password storage.</p>
+		<p><a href="/readme">Download the README</a></p>
+	</section>
+}

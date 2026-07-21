@@ -1,0 +1,17 @@
+services:
+  postgres_db:
+    image: postgres:16-alpine
+    container_name: go_postgres_container
+    environment:
+      POSTGRES_USER: whalelogic
+      POSTGRES_PASSWORD: whalelogic123
+      POSTGRES_DB: user_service_db 
+    ports:
+      - "5432:5432"
+    volumes:
+      # Persists your data so it isn't wiped when the container stops
+      - pg_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  pg_data:
