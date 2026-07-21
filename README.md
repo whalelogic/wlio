@@ -8,6 +8,21 @@ administrator application is isolated in [`cmd/demo`](cmd/demo).
 
 Add a released version to another Go project:
 
+## Environment Variables
+`DATABASE_URL` is required to connect to PostgreSQL container.
+
+```sql
+DATABASE_URL=postgres://user:password@localhost:5432/databse_name
+PORT=8080
+DEMO_ENABLE_SQL_CONSOLE=false
+```
+
+> Replace `user`, `password`, and `database_name` with your PostgreSQL DB credentials.
+
+`docker compose up -d` will start a PostgreSQL container with the default credentials in `.env.example`. 
+
+The demo application will connect to this database.
+
 ```sh
 go get github.com/whalelogic/pg-user-service@v1.0.0
 ```

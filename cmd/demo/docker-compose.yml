@@ -3,6 +3,8 @@ services:
     image: postgres:16-alpine
     container_name: go_postgres_container
     environment:
+      # export your own DATABASE_URL credentials (refer to .env.example)
+      # DATABASE_URL=postgres://whalelogic:whalelogic123@localhost:5432/user_service_db
       POSTGRES_USER: whalelogic
       POSTGRES_PASSWORD: whalelogic123
       POSTGRES_DB: user_service_db 
