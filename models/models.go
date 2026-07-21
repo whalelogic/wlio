@@ -2,11 +2,12 @@
 package models
 
 import (
+	"strconv"
 	"time"
 )
 
 type User struct {
-	ID           string    `db:"id" json:"id"`
+	ID           int64     `db:"id" json:"id"`
 	Username     string    `db:"username" json:"username"`
 	Email        string    `db:"email" json:"email"`
 	LastLoginIP  string    `db:"last_login_ip" json:"last_login_ip"`
@@ -15,6 +16,26 @@ type User struct {
 	IsActive     bool      `db:"is_active" json:"is_active"`
 	CreatedAt    time.Time `db:"created_at" json:"created_at"`
 	UpdatedAt    time.Time `db:"updated_at" json:"updated_at"`
+}
+
+/*
+ Some helper methods for the User struct
+*/
+
+func (user User) IDString() string {
+	return strconv.FormatInt(user.ID, 10)
+}
+
+func (user User) UserIP() string {
+	return user.LastLoginIP
+}
+
+func (user User) IsUserActive() bool {
+	return user.IsActive
+}
+
+func (user User) GetPreferences() string {
+	return user.Preferences
 }
 
 type Config struct {

@@ -3,6 +3,7 @@ package users
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -26,6 +27,15 @@ type CreateParams struct {
 	Email       string
 	Password    string
 	LastLoginIP string
+}
+
+// UpdateParams contains the editable fields of a user account.
+type UpdateParams struct {
+	Username    string
+	Email       string
+	LastLoginIP string
+	Preferences string
+	IsActive    bool
 }
 
 // Create adds a user and stores an Argon2id password hash. It never persists
@@ -110,12 +120,45 @@ func List(ctx context.Context, pool *pgxpool.Pool) ([]models.User, error) {
 	return users, nil
 }
 
+// Get returns one user by ID. Password hashes are intentionally excluded.
+func Get(ctx context.Context, pool *pgxpool.Pool, userID int64) (models.User, error) {
+	if pool == nil {
+		return models.User{}, errors.New("PostgreSQL pool is nil")
+	}
+	if userID < 1 {
+		return models.User{}, errors.New("user ID is required")
+	}
+
+	var user models.User
+	err := pool.QueryRow(ctx, `
+		SELECT id, username, email, last_login_ip::text, preferences, is_active, created_at, updated_at
+		FROM users
+		WHERE id = $1`, userID,
+	).Scan(
+		&user.ID,
+		&user.Username,
+		&user.Email,
+		&user.LastLoginIP,
+		&user.Preferences,
+		&user.IsActive,
+		&user.CreatedAt,
+		&user.UpdatedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return models.User{}, ErrUserNotFound
+	}
+	if err != nil {
+		return models.User{}, fmt.Errorf("get user: %w", err)
+	}
+	return user, nil
+}
+
 // SetPassword hashes value with Argon2id and stores only the resulting hash.
-func SetPassword(ctx context.Context, pool *pgxpool.Pool, userID, value string) error {
+func SetPassword(ctx context.Context, pool *pgxpool.Pool, userID int64, value string) error {
 	if pool == nil {
 		return errors.New("PostgreSQL pool is nil")
 	}
-	if strings.TrimSpace(userID) == "" {
+	if userID < 1 {
 		return errors.New("user ID is required")
 	}
 
@@ -126,6 +169,65 @@ func SetPassword(ctx context.Context, pool *pgxpool.Pool, userID, value string) 
 	tag, err := pool.Exec(ctx, `UPDATE users SET password_hash = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`, hash, userID)
 	if err != nil {
 		return fmt.Errorf("store user password: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return ErrUserNotFound
+	}
+	return nil
+}
+
+// Update changes a user's editable account fields.
+func Update(ctx context.Context, pool *pgxpool.Pool, userID int64, params UpdateParams) error {
+	if pool == nil {
+		return errors.New("PostgreSQL pool is nil")
+	}
+	if userID < 1 {
+		return errors.New("user ID is required")
+	}
+	if strings.TrimSpace(params.Username) == "" {
+		return errors.New("username is required")
+	}
+	if strings.TrimSpace(params.Email) == "" {
+		return errors.New("email is required")
+	}
+	if strings.TrimSpace(params.LastLoginIP) == "" {
+		return errors.New("last login IP is required")
+	}
+	if strings.TrimSpace(params.Preferences) == "" {
+		params.Preferences = "{}"
+	}
+	if !json.Valid([]byte(params.Preferences)) {
+		return errors.New("preferences must be valid JSON")
+	}
+
+	tag, err := pool.Exec(ctx, `
+		UPDATE users
+		SET username = $1, email = $2, last_login_ip = $3, preferences = $4::jsonb,
+			is_active = $5, updated_at = CURRENT_TIMESTAMP
+		WHERE id = $6`,
+		params.Username, params.Email, params.LastLoginIP, params.Preferences, params.IsActive, userID,
+	)
+	if err != nil {
+		return fmt.Errorf("update user: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return ErrUserNotFound
+	}
+	return nil
+}
+
+// Delete permanently removes a user account.
+func Delete(ctx context.Context, pool *pgxpool.Pool, userID int64) error {
+	if pool == nil {
+		return errors.New("PostgreSQL pool is nil")
+	}
+	if userID < 1 {
+		return errors.New("user ID is required")
+	}
+
+	tag, err := pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, userID)
+	if err != nil {
+		return fmt.Errorf("delete user: %w", err)
 	}
 	if tag.RowsAffected() != 1 {
 		return ErrUserNotFound

@@ -1,0 +1,104 @@
+package template
+
+templ Admin(data AdminData) {
+	@Layout("Database", adminContent(data))
+}
+
+templ adminContent(data AdminData) {
+	<section class="space-y-6">
+		<div>
+			<p class="text-xs font-semibold uppercase tracking-wider text-accent">Database administration</p>
+			<h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-100">Inspect and manage your database.</h2>
+			<p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+				Browse application tables below. The SQL console is deliberately disabled unless this local demo is started with
+				<code class="font-mono text-slate-300">DEMO_ENABLE_SQL_CONSOLE=true</code>.
+			</p>
+		</div>
+		<section class="rounded-lg border border-line bg-panel p-6">
+			<h3 class="text-sm font-semibold text-slate-100">Tables</h3>
+			if len(data.Tables) == 0 {
+				<p class="mt-3 text-sm text-slate-500">No application tables found.</p>
+			} else {
+				<div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+					for _, table := range data.Tables {
+						<a href={ templ.URL("/admin/tables/" + table.Schema + "/" + table.Name) } class="rounded-md border border-line bg-canvas px-4 py-3 transition-colors hover:bg-white/[0.02]">
+							<p class="font-mono text-sm text-slate-100">{ table.Name }</p>
+							<p class="mt-1 text-xs text-slate-500">{ table.Schema } schema</p>
+						</a>
+					}
+				</div>
+			}
+		</section>
+		if data.SQLConsoleEnabled {
+			<section class="rounded-lg border border-line bg-panel p-6">
+				<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+					<div>
+						<h3 class="text-sm font-semibold text-slate-100">SQL console</h3>
+						<p class="mt-1 text-sm text-slate-400">Commands run against this demo's configured database.</p>
+					</div>
+					<span class="inline-flex w-fit items-center rounded-full bg-coral/10 px-2.5 py-1 text-[11px] font-semibold text-coral">Privileged</span>
+				</div>
+				<form method="post" action="/admin/sql" class="mt-4 space-y-3">
+					<label for="query" class="sr-only">SQL query</label>
+					<textarea id="query" name="query" rows="7" required class="w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-sm text-slate-100 outline-none focus:border-accent">{ data.Query }</textarea>
+					<button type="submit" class="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:brightness-110">Run statement</button>
+				</form>
+				@queryResult(data.Result)
+			</section>
+		} else {
+			<section class="rounded-lg border border-line bg-panel p-6">
+				<h3 class="text-sm font-semibold text-slate-100">SQL console</h3>
+				<p class="mt-2 text-sm text-slate-400">Set <code class="font-mono text-slate-300">DEMO_ENABLE_SQL_CONSOLE=true</code> to enable it for a local development database.</p>
+			</section>
+		}
+	</section>
+}
+
+templ Table(data DatabaseTable, result QueryResult) {
+	@Layout(data.Name, tableContent(data, result))
+}
+
+templ tableContent(data DatabaseTable, result QueryResult) {
+	<section class="space-y-6">
+		<div>
+			<a href="/admin" class="text-sm text-slate-400 hover:text-white">Back to database</a>
+			<h2 class="mt-3 font-mono text-2xl font-semibold tracking-tight text-slate-100">{ data.Schema }.{ data.Name }</h2>
+			<p class="mt-2 text-sm text-slate-400">Showing up to 100 rows. Sensitive columns are redacted.</p>
+		</div>
+		<section class="overflow-x-auto rounded-lg border border-line bg-panel">
+			@queryResult(result)
+		</section>
+	</section>
+}
+
+templ queryResult(result QueryResult) {
+	if result.Error != "" {
+		<p class="mt-4 rounded-md bg-coral/10 px-3 py-2 text-sm text-coral">{ result.Error }</p>
+	} else if result.Message != "" {
+		<p class="mt-4 rounded-md bg-mint/10 px-3 py-2 text-sm text-mint">{ result.Message }</p>
+	} else if len(result.Columns) > 0 {
+		<div class="mt-4 overflow-x-auto">
+			<table class="w-full border-collapse text-sm">
+				<thead>
+					<tr>
+						for _, column := range result.Columns {
+							<th class="border-b border-line px-3 py-2.5 text-left font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500">{ column }</th>
+						}
+					</tr>
+				</thead>
+				<tbody>
+					for _, row := range result.Rows {
+						<tr class="hover:bg-white/[0.02]">
+							for _, value := range row {
+								<td class="border-b border-line px-3 py-3 font-mono text-xs text-slate-300">{ value }</td>
+							}
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+		if result.Truncated {
+			<p class="mt-3 text-xs text-slate-500">Results are limited to the first 100 rows.</p>
+		}
+	}
+}

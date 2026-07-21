@@ -37,6 +37,46 @@ The reusable packages are:
 - `password`: Argon2id password hashing and verification.
 - `users`: user creation, listing, password updates, and authentication.
 
+## Product direction
+
+`pg-user-service` is a PostgreSQL service foundation for modern Go
+applications. It is deliberately SQL-first and `pgx`-native: applications keep
+control of their schema and queries, while this module makes the operationally
+hard parts predictable.
+
+It is not an ORM, a query generator, or an instant API server. Those are
+excellent but distinct products. The goal here is a compact, composable layer
+that teams can trust in a production Go service:
+
+- **Explicit over magical:** typed configuration, `context.Context`, plain SQL,
+  and `pgx` types remain visible at the API boundary.
+- **Safe by default:** parameterized operations, password hashing, actionable
+  PostgreSQL errors, and migration drift detection protect common failure
+  paths.
+- **Operationally ready:** connection lifecycle, health checks, transactions,
+  migrations, tracing hooks, and diagnostics work without coupling callers to
+  an HTTP framework or logging stack.
+- **Easy to adopt and test:** small packages, stable contracts, embedded
+  migrations, and integration-test helpers fit into existing Go services
+  without a generated-code toolchain.
+
+### Foundation roadmap
+
+The product will grow in the order that earns production trust:
+
+1. **Trust layer:** locking migrations with checksum verification, typed
+   PostgreSQL error classification, safe transaction options, and reusable
+   pagination primitives. Migration checksums are implemented.
+2. **Operational layer:** optional OpenTelemetry hooks, pool and query
+   diagnostics, readiness helpers, and test utilities for PostgreSQL-backed
+   services.
+3. **Service building blocks:** focused optional modules such as user accounts,
+   auditing, and outbox/event support. These remain independent of the generic
+   database package.
+4. **Excellent reference app:** the demo shows polished, conventional service
+   UX without becoming a dependency or an attempt to replace a product admin
+   console.
+
 ## Library specification
 
 ### Scope and boundaries
@@ -60,8 +100,8 @@ The library will provide and maintain:
 - Reusable pagination and query helpers where they have no application-specific
   assumptions.
 
-Migration tracking should include a checksum for each applied file so modified
-migrations are detected before environments drift.
+Migration tracking includes SHA-256 checksums so modified migrations are
+detected before environments drift.
 
 ### API and security requirements
 
@@ -100,11 +140,38 @@ npm run build:css
 go run .
 ```
 
-The demo provides an unauthenticated user administration page at `/users`.
-It is an example integration, not a dependency of consuming projects.
+The demo provides an unauthenticated user administration page at `/users` with
+create, edit, password-update, and delete flows. Its `/admin` page browses
+application tables. Set `DEMO_ENABLE_SQL_CONSOLE=true` only for a local
+development database to enable the privileged SQL console. It is an example
+integration, not a dependency of consuming projects.
 `npm run build:css` generates a minified stylesheet at `static/css/app.css`,
 which the Go binary embeds and serves locally. Run `npm run watch:css` while
 developing templates.
+
+### Demo UX review
+
+The demo is a focused reference implementation: it should look credible and
+show how the library supports useful, polished applications. It is not a
+production administrator console. Its most important usability gaps and next
+improvements are:
+
+- **Progressive disclosure:** The list should make users and primary actions
+  easy to scan, while a focused detail view handles complex profile, password,
+  and deletion work. Addressed in the current demo.
+- **Readable records:** Alternating row shades, stable integer IDs, and concise
+  date-time values make it easier to compare records. Addressed in the current
+  demo.
+- **Clear feedback:** Successful mutations and validation errors should appear
+  in the interface rather than as generic response pages.
+- **Finding records:** Pagination, sorting, and search are needed before the
+  table can be useful with more than a small number of users.
+- **Safe administration:** Authentication, CSRF protection, authorization, and
+  an audit trail are required before exposing administration outside local
+  development. Destructive operations should retain explicit confirmation.
+- **Operational visibility:** A production tool should surface connection
+  health, migration status, and actionable database errors without exposing
+  sensitive values.
 
 ## TODO
 

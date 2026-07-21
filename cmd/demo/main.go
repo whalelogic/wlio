@@ -40,7 +40,9 @@ func main() {
 	app := fiber.New()
 	app.Use("/static", static.New("static", static.Config{FS: staticFiles}))
 
-	handlers.SetupRoutes(app, pool)
+	handlers.SetupRoutes(app, pool, handlers.Options{
+		EnableSQLConsole: os.Getenv("DEMO_ENABLE_SQL_CONSOLE") == "true",
+	})
 
 	port := os.Getenv("PORT")
 	if port == "" {

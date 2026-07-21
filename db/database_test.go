@@ -76,6 +76,12 @@ func TestLoadMigrations(t *testing.T) {
 	if migrations[0].name != "0001_first.sql" || migrations[1].name != "0002_second.sql" {
 		t.Fatalf("migration order = %#v, want lexical order", migrations)
 	}
+	if migrations[0].checksum == "" || migrations[1].checksum == "" {
+		t.Fatalf("migration checksums = %#v, want non-empty checksums", migrations)
+	}
+	if migrations[0].checksum == migrations[1].checksum {
+		t.Fatalf("migration checksums = %#v, want distinct checksums", migrations)
+	}
 }
 
 func TestLoadMigrationsRejectsEmptySQL(t *testing.T) {
